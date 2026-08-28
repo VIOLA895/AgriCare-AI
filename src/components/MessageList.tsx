@@ -1,46 +1,61 @@
-import { Sprout } from "lucide-react";
+import ReactMarkdown from "react-markdown";
 import type { Message } from "../App";
 
 type MessageListProps = {
   messages: Message[];
-  isLoading: boolean;
+  isLoading?: boolean;
 };
 
-function MessageList({
-  messages,
-  isLoading,
-}: MessageListProps) {
+function MessageList({ messages, isLoading = false }: MessageListProps) {
   return (
-    <div className="messages">
-      {messages.map((message) => (
-        <div
-          key={message.id}
-          className={`message-row ${message.role}`}
-        >
-          <div className="message-avatar">
-            {message.role === "user" ? (
-              "A"
-            ) : (
-              <Sprout size={15} />
-            )}
-          </div>
+    <div className="message-list">
+      {messages.map((message) => {
+        const isUser = message.role === "user";
 
-          <div className="message-content">
-            {message.content}
+        return (
+          <div
+            key={message.id}
+            className={`message-row ${isUser ? "user-row" : "assistant-row"}`}
+          >
+            <div
+              className={`message ${
+                isUser ? "user-message" : "assistant-message"
+              }`}
+            >
+              {!isUser && <div className="assistant-avatar">🌱</div>}
+
+              <div className="message-body">
+                <div className="message-role">
+                  {isUser ? "You" : "AgriCare AI"}
+                </div>
+
+                <div className="message-text">
+                  {isUser ? (
+                    <p>{message.content}</p>
+                  ) : (
+                    <ReactMarkdown>{message.content}</ReactMarkdown>
+                  )}
+                </div>
+              </div>
+            </div>
           </div>
-        </div>
-      ))}
+        );
+      })}
 
       {isLoading && (
-        <div className="message-row assistant">
-          <div className="message-avatar">
-            <Sprout size={15} />
-          </div>
+        <div className="message-row assistant-row">
+          <div className="message assistant-message">
+            <div className="assistant-avatar">🌱</div>
 
-          <div className="message-content typing-message">
-            <span></span>
-            <span></span>
-            <span></span>
+            <div className="message-body">
+              <div className="message-role">AgriCare AI</div>
+
+              <div className="typing-indicator">
+                <span />
+                <span />
+                <span />
+              </div>
+            </div>
           </div>
         </div>
       )}

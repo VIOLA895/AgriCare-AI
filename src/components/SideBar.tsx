@@ -1,32 +1,39 @@
-import { Menu, Moon, Plus, Sprout, Sun, MessageSquare } from "lucide-react";
+import { Leaf, Menu, Plus, Moon, Sun, MessageSquare, X } from "lucide-react";
+
+import type { Chat } from "../App";
 
 type SidebarProps = {
   open: boolean;
   onClose: () => void;
   onNewChat: () => void;
+  chats: Chat[];
+  onOpenChat: (chat: Chat) => void;
   darkMode: boolean;
   onToggleTheme: () => void;
 };
 
-function SideBar({
+function Sidebar({
   open,
   onClose,
   onNewChat,
+  chats,
+  onOpenChat,
   darkMode,
   onToggleTheme,
 }: SidebarProps) {
   return (
-    <aside className={`sidebar ${open ? "open" : "closed"}`}>
+    <aside className={`sidebar ${open ? "" : "closed"}`}>
+      {/* TOP */}
       <div className="sidebar-top">
         <div className="brand">
           <div className="brand-icon">
-            <Sprout size={18} strokeWidth={2} />
+            <Leaf size={17} />
           </div>
 
           {open && (
             <div className="brand-text">
-              <span>AgriCare</span>
-              <small>AI Assistant</small>
+              <span>AgriCare AI</span>
+              <small>SMART FARMING ASSISTANT</small>
             </div>
           )}
         </div>
@@ -37,47 +44,73 @@ function SideBar({
             onClick={onClose}
             aria-label="Close sidebar"
           >
-            <Menu size={19} />
+            <X size={17} />
+          </button>
+        )}
+
+        {!open && (
+          <button
+            className="icon-button"
+            onClick={onClose}
+            aria-label="Open sidebar"
+          >
+            <Menu size={17} />
           </button>
         )}
       </div>
 
-      <button className="new-chat" onClick={onNewChat}>
-        <Plus size={18} />
+      {/* NEW CHAT */}
+      <button className="new-chat" onClick={onNewChat} title="New chat">
+        <Plus size={17} />
 
-        {open && <span>New conversation</span>}
+        {open && <span>New chat</span>}
       </button>
 
+      {/* CHAT HISTORY */}
       {open && (
         <div className="history">
-          <p className="history-label">Recent conversations</p>
+          <p className="history-label">Recent chats</p>
 
-          <div className="history-empty">
-            <MessageSquare size={15} />
+          {chats.length === 0 ? (
+            <div className="history-empty">
+              <MessageSquare size={14} />
 
-            <span>Your conversations will appear here.</span>
-          </div>
+              <span>Your conversations will appear here.</span>
+            </div>
+          ) : (
+            <div className="chat-history-list">
+              {chats.map((chat) => (
+                <button
+                  key={chat.id}
+                  className="history-chat"
+                  onClick={() => onOpenChat(chat)}
+                  title={chat.title}
+                >
+                  <MessageSquare size={14} />
+
+                  <span>{chat.title}</span>
+                </button>
+              ))}
+            </div>
+          )}
         </div>
       )}
 
+      {/* BOTTOM */}
       <div className="sidebar-bottom">
-        <button
-          className="theme-button"
-          onClick={onToggleTheme}
-          aria-label="Toggle theme"
-        >
-          {darkMode ? <Sun size={17} /> : <Moon size={17} />}
+        <button className="theme-button" onClick={onToggleTheme}>
+          {darkMode ? <Sun size={16} /> : <Moon size={16} />}
 
           {open && <span>{darkMode ? "Light mode" : "Dark mode"}</span>}
         </button>
 
         {open && (
           <div className="sidebar-footer">
-            <div className="avatar">A</div>
+            <div className="avatar">V</div>
 
             <div>
-              <strong>AgriCare</strong>
-              <span>Smart farming assistant</span>
+              <strong>AgriCare AI</strong>
+              <span>Farm assistant</span>
             </div>
           </div>
         )}
@@ -86,4 +119,4 @@ function SideBar({
   );
 }
 
-export default SideBar;
+export default Sidebar;

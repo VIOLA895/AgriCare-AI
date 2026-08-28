@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import Sidebar from "./components/SideBar";
 import ChatHeader from "./components/ChatHeader";
 import WelcomeScreen from "./components/WelcomeScreen";
@@ -12,13 +12,134 @@ export type Message = {
   content: string;
 };
 
+type ImageData = {
+  data: string;
+  mimeType: string;
+};
+
+export type Chat = {
+  id: string;
+  title: string;
+  messages: Message[];
+  createdAt: number;
+  updatedAt: number;
+};
+
+const STORAGE_KEY = "agricare_ai_chats";
+
 function App() {
   const [messages, setMessages] = useState<Message[]>([]);
+  const [chats, setChats] = useState<Chat[]>([]);
+  const [currentChatId, setCurrentChatId] = useState<string | null>(null);
+
   const [sidebarOpen, setSidebarOpen] = useState(true);
   const [darkMode, setDarkMode] = useState(true);
   const [isLoading, setIsLoading] = useState(false);
 
-  const sendMessage = async (content: string) => {
+  /*
+   * Load saved chats when the application starts.
+   */
+  useEffect(() => {
+    try {
+      const savedChats = localStorage.getItem(STORAGE_KEY);
+
+      if (!savedChats) return;
+
+      const parsedChats: Chat[] = JSON.parse(savedChats);
+
+      if (!Array.isArray(parsedChats)) return;
+
+      setChats(parsedChats);
+
+      /*
+       * Restore the most recently updated chat.
+       */
+      if (parsedChats.length > 0) {
+        const latestChat = [...parsedChats].sort(
+          (a, b) => b.updatedAt - a.updatedAt,
+        )[0];
+
+        setCurrentChatId(latestChat.id);
+        setMessages(latestChat.messages);
+      }
+    } catch (error) {
+      console.error("Could not load saved chats:", error);
+    }
+  }, []);
+
+  /*
+   * Save chats whenever they change.
+   */
+  useEffect(() => {
+    try {
+      localStorage.setItem(STORAGE_KEY, JSON.stringify(chats));
+    } catch (error) {
+      console.error("Could not save chats:", error);
+    }
+  }, [chats]);
+
+  /*
+   * Save the current conversation.
+   */
+  const saveCurrentChat = (updatedMessages: Message[]) => {
+    if (updatedMessages.length === 0) return;
+
+    const now = Date.now();
+
+    /*
+     * Create a chat automatically if this is the
+     * first message in a new conversation.
+     */
+    let chatId = currentChatId;
+
+    if (!chatId) {
+      chatId = now.toString();
+      setCurrentChatId(chatId);
+    }
+
+    setChats((currentChats) => {
+      const existingChat = currentChats.find((chat) => chat.id === chatId);
+
+      /*
+       * Use the first user message as the chat title.
+       */
+      const firstUserMessage = updatedMessages.find(
+        (message) => message.role === "user",
+      );
+
+      const title =
+        firstUserMessage?.content.replace(/\s+/g, " ").trim().slice(0, 42) ||
+        "New conversation";
+
+      if (existingChat) {
+        return currentChats.map((chat) =>
+          chat.id === chatId
+            ? {
+                ...chat,
+                messages: updatedMessages,
+                updatedAt: now,
+              }
+            : chat,
+        );
+      }
+
+      return [
+        ...currentChats,
+        {
+          id: chatId!,
+          title,
+          messages: updatedMessages,
+          createdAt: now,
+          updatedAt: now,
+        },
+      ];
+    });
+  };
+
+  /*
+   * Send a message to AgriCare AI.
+   */
+  const sendMessage = async (content: string, image?: ImageData) => {
     const trimmedMessage = content.trim();
 
     if (!trimmedMessage || isLoading) return;
@@ -29,7 +150,25 @@ function App() {
       content: trimmedMessage,
     };
 
-    setMessages((current) => [...current, userMessage]);
+    /*
+     * Keep the conversation history BEFORE adding
+     * the current message.
+     */
+    const conversationHistory = messages.map((message) => ({
+      role: message.role,
+      content: message.content,
+    }));
+
+    const updatedWithUserMessage = [...messages, userMessage];
+
+    setMessages(updatedWithUserMessage);
+
+    /*
+     * Save immediately so the user's message isn't
+     * lost if something goes wrong with the AI request.
+     */
+    saveCurrentChat(updatedWithUserMessage);
+
     setIsLoading(true);
 
     try {
@@ -40,15 +179,15 @@ function App() {
         },
         body: JSON.stringify({
           message: trimmedMessage,
+          history: conversationHistory,
+          image,
         }),
       });
 
       const data = await response.json();
 
       if (!response.ok) {
-        throw new Error(
-          data.error || "AgriCare AI could not respond."
-        );
+        throw new Error(data.error || "AgriCare AI could not respond.");
       }
 
       const assistantMessage: Message = {
@@ -57,10 +196,14 @@ function App() {
         content: data.response,
       };
 
-      setMessages((current) => [
-        ...current,
-        assistantMessage,
-      ]);
+      const finalMessages = [...updatedWithUserMessage, assistantMessage];
+
+      setMessages(finalMessages);
+
+      /*
+       * Save the complete conversation.
+       */
+      saveCurrentChat(finalMessages);
     } catch (error) {
       console.error("Chat error:", error);
 
@@ -71,19 +214,41 @@ function App() {
           "I'm having trouble connecting right now. Please try again in a moment.",
       };
 
-      setMessages((current) => [
-        ...current,
-        errorMessage,
-      ]);
+      const finalMessages = [...updatedWithUserMessage, errorMessage];
+
+      setMessages(finalMessages);
+      saveCurrentChat(finalMessages);
     } finally {
       setIsLoading(false);
     }
   };
 
+  /*
+   * Start a completely new conversation.
+   */
   const newChat = () => {
     if (isLoading) return;
 
     setMessages([]);
+    setCurrentChatId(null);
+  };
+
+  /*
+   * Open an existing conversation.
+   */
+  const openChat = (chat: Chat) => {
+    if (isLoading) return;
+
+    setCurrentChatId(chat.id);
+    setMessages(chat.messages);
+
+    /*
+     * On smaller screens, close the sidebar after
+     * selecting a conversation.
+     */
+    if (window.innerWidth <= 700) {
+      setSidebarOpen(false);
+    }
   };
 
   return (
@@ -92,6 +257,8 @@ function App() {
         open={sidebarOpen}
         onClose={() => setSidebarOpen(false)}
         onNewChat={newChat}
+        chats={chats}
+        onOpenChat={openChat}
         darkMode={darkMode}
         onToggleTheme={() => setDarkMode((current) => !current)}
       />
@@ -107,26 +274,17 @@ function App() {
           </button>
         )}
 
-        <ChatHeader
-          messageCount={messages.length}
-          onClear={newChat}
-        />
+        <ChatHeader messageCount={messages.length} onClear={newChat} />
 
         <section className="chat">
           {messages.length === 0 ? (
             <WelcomeScreen onSuggestion={sendMessage} />
           ) : (
-            <MessageList
-              messages={messages}
-              isLoading={isLoading}
-            />
+            <MessageList messages={messages} isLoading={isLoading} />
           )}
         </section>
 
-        <ChatInput
-          onSend={sendMessage}
-          disabled={isLoading}
-        />
+        <ChatInput onSend={sendMessage} disabled={isLoading} />
       </main>
     </div>
   );
