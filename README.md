@@ -1,140 +1,117 @@
-# 🌱 AgriCare AI
+# AgriCare AI
 
-> **An intelligent agricultural assistant built to help farmers understand crop and livestock problems, analyze agricultural images, and make better-informed farming decisions.**
+AgriCare AI is an AI-powered agricultural assistant designed to help farmers and agricultural learners get practical, accessible, and conversational support.
 
-AgriCare AI is an AI-powered agricultural chatbot designed with farmers in mind. It provides practical, easy-to-understand guidance on crop production, plant health, pests and diseases, soil, irrigation, livestock, and general farm management.
+The application provides an interactive chat experience where users can ask agriculture-related questions, upload images for analysis, use voice input, listen to AI responses, and maintain multiple conversations through persistent chat history.
 
-Farmers can describe a problem through text or **upload an image for AI-powered visual analysis**.
+## Features
 
----
+### AI Agricultural Assistant
 
-## ✨ Features
+- Conversational AI for agriculture-related questions
+- Context-aware conversations using previous messages
+- Practical explanations and recommendations
+- Markdown-formatted AI responses
+- Error handling for unavailable or failed requests
 
-### 🤖 Agricultural AI Assistant
+### Conversation Management
 
-Ask AgriCare AI questions about:
+- Create multiple conversations
+- Automatically generate chat titles from the first message
+- Switch between previous conversations
+- Delete individual conversations
+- Clear the current conversation
+- Persistent chat history using browser local storage
+- Automatically restore the last active conversation
 
-- 🌽 Crop production
-- 🌿 Plant health
-- 🐛 Pests and diseases
-- 💧 Irrigation
-- 🌱 Soil and nutrients
-- 🧪 Fertilizer and farm inputs
-- 🐄 Livestock management
-- 🩺 Basic livestock health guidance
-- 🌦️ Weather-aware farming decisions
-- 📋 Farm planning
-- ♻️ Sustainable agriculture
+### Message Controls
 
-The assistant is designed to provide practical guidance rather than overwhelming farmers with unnecessary technical information.
+AI responses support:
 
----
+- Copy response text
+- Regenerate an AI response
+- Listen to an AI response using text-to-speech
 
-### 📸 Agricultural Image Analysis
+User messages support:
 
-Farmers can upload images of:
+- Edit previously sent messages
+- Cancel or save edits
 
-- Crops
-- Leaves
-- Fruits
-- Pests
-- Livestock
-- Visible plant diseases or abnormalities
+### Voice Features
 
-AgriCare AI analyzes the image and explains:
+#### Voice Dictation
 
-1. What can be observed
-2. Possible causes
-3. What the farmer should check
-4. Practical next steps
+Users can speak directly into the chat input instead of typing.
 
-The system avoids presenting uncertain observations as confirmed diagnoses.
+The application uses the browser's speech recognition capabilities to convert spoken input into text.
 
----
+#### Text-to-Speech
 
-### 💬 Conversation Memory
+AI responses can be read aloud using the browser's Speech Synthesis API.
 
-AgriCare AI keeps track of conversations so users can:
+Users can:
 
-- Continue previous discussions
-- Start new conversations
-- Reopen recent chats
-- Maintain context during a farming consultation
+- Start listening to a response
+- Stop playback while it is speaking
+- Use the feature without additional audio services
 
-This makes the chatbot feel more like an ongoing agricultural assistant rather than a simple question-and-answer tool.
+### Image Support
 
----
+Users can attach images to their messages.
 
-### 🌙 Dark & Light Mode
+Uploaded images:
 
-The interface supports both:
+- Are displayed inside the conversation
+- Can be sent to the AI for analysis
+- Are stored with their corresponding message
+- Remain available when the conversation is restored
+
+### Theme Support
+
+AgriCare AI includes:
 
 - Dark mode
 - Light mode
+- Theme-aware interface components
+- Responsive styling
 
-The design uses a clean, minimal agricultural aesthetic focused on readability and usability.
+### Responsive Design
 
----
+The application is designed to work across:
 
-### 📱 Responsive Interface
+- Desktop screens
+- Tablets
+- Mobile devices
 
-AgriCare AI is designed to work across:
+The sidebar, message layout, suggestions, input controls, and conversation actions adapt to smaller screens.
 
-- Desktop
-- Tablet
-- Mobile
-
-The sidebar adapts to smaller screens while keeping the chat interface accessible.
-
----
-
-### ⚡ Fast Modern Stack
-
-The application uses a modern React + TypeScript frontend with a separate Node.js/Express backend responsible for communicating with the AI model.
-
----
-
-## 🛠️ Tech Stack
+## Technology Stack
 
 ### Frontend
 
-- **React**
-- **TypeScript**
-- **Vite**
-- **CSS**
-- **Lucide React**
+- React
+- TypeScript
+- Vite
+- React Markdown
+- Lucide React
+- CSS
+- Browser Web Speech APIs
+- Local Storage API
 
 ### Backend
 
-- **Node.js**
-- **Express**
-- **TypeScript**
-- **CORS**
-- **dotenv**
+- Node.js
+- Express
+- TypeScript
+- AI model API
+- REST API communication
 
-### AI
-
-- **Google Gemini API**
-- `@google/genai`
-
-### Development
-
-- Git
-- GitHub
-- npm
-
----
-
-## 🏗️ Project Structure
+## Project Structure
 
 ```text
 AgriCare-AI/
 │
-├── public/
-│
 ├── src/
-│   ├── assets/
-│   │
 │   ├── components/
 │   │   ├── ChatHeader.tsx
 │   │   ├── ChatInput.tsx
@@ -144,104 +121,127 @@ AgriCare-AI/
 │   │
 │   ├── App.tsx
 │   ├── App.css
-│   ├── index.css
-│   └── main.tsx
+│   ├── main.tsx
+│   └── types.ts
 │
 ├── server/
 │   ├── index.ts
 │   ├── package.json
-│   ├── package-lock.json
 │   └── tsconfig.json
 │
-├── .gitignore
-├── index.html
+├── public/
+│
 ├── package.json
-├── package-lock.json
 ├── tsconfig.json
-└── vite.config.ts
+├── vite.config.ts
+└── README.md
 ```
 
----
+## Application Architecture
 
-## 🚀 Getting Started
+The project is separated into a React frontend and an API backend.
 
-### 1. Clone the repository
+```text
+User
+ │
+ ▼
+React Frontend
+ │
+ ├── Chat Interface
+ ├── Message Management
+ ├── Image Upload
+ ├── Voice Dictation
+ ├── Text-to-Speech
+ ├── Chat History
+ └── Theme Management
+ │
+ ▼
+Express API
+ │
+ ▼
+AI Model
+ │
+ ▼
+AI Response
+ │
+ ▼
+React Chat Interface
+```
+
+## Getting Started
+
+### Prerequisites
+
+Make sure you have the following installed:
+
+- Node.js
+- npm
+- Git
+
+You will also need the required AI API credentials configured in the backend environment.
+
+## Installation
+
+Clone the repository:
 
 ```bash
 git clone https://github.com/VIOLA895/AgriCare-AI.git
 ```
 
-Navigate into the project:
+Move into the project directory:
 
 ```bash
 cd AgriCare-AI
 ```
 
----
-
-## 💻 Frontend Setup
-
-Install the frontend dependencies:
+Install frontend dependencies:
 
 ```bash
 npm install
 ```
 
-Start the development server:
-
-```bash
-npm run dev
-```
-
-The frontend will normally be available at:
-
-```text
-http://localhost:5173
-```
-
----
-
-## 🧠 Backend Setup
-
-Open another terminal and navigate to the server:
+Install backend dependencies:
 
 ```bash
 cd server
-```
-
-Install the backend dependencies:
-
-```bash
 npm install
 ```
 
----
+Return to the project root:
 
-## 🔐 Environment Variables
-
-Create a `.env` file inside the `server` directory:
-
-```env
-GEMINI_API_KEY=your_gemini_api_key
+```bash
+cd ..
 ```
 
-Replace:
+## Environment Variables
+
+Create an environment file inside the `server` directory.
 
 ```text
-your_gemini_api_key
+server/.env
 ```
 
-with your own Gemini API key.
+Add the required API credentials according to the AI provider being used by the backend.
 
-### Important
+Example:
 
-Never commit your `.env` file or expose your API key in the frontend.
+```env
+AI_API_KEY=your_api_key_here
+```
 
-Make sure `.env` is included in `.gitignore`.
+Never commit your `.env` file or API keys to GitHub.
 
----
+Make sure `.gitignore` contains:
 
-## ▶️ Start the Backend
+```text
+.env
+node_modules
+dist
+```
+
+## Running the Application
+
+### Start the Backend
 
 From the `server` directory:
 
@@ -249,196 +249,171 @@ From the `server` directory:
 npm run dev
 ```
 
-The backend runs on:
+The backend runs locally on:
 
 ```text
 http://localhost:5000
 ```
 
-You can check whether the server is running with:
+### Start the Frontend
 
-```text
-http://localhost:5000/api/health
+From the project root:
+
+```bash
+npm run dev
 ```
 
-A successful response should look similar to:
+Vite will provide a local development address, usually:
+
+```text
+http://localhost:5173
+```
+
+Open the address in your browser.
+
+## API
+
+The frontend communicates with the backend through:
+
+```text
+POST /api/chat
+```
+
+The request can contain:
 
 ```json
 {
-  "status": "ok",
-  "service": "AgriCare AI"
+  "message": "How can I improve soil fertility?",
+  "history": [],
+  "image": null
 }
 ```
 
----
+The backend returns an AI response such as:
 
-## 🔄 How It Works
+```json
+{
+  "response": "There are several ways to improve soil fertility..."
+}
+```
 
-AgriCare AI uses a simple frontend/backend architecture.
+## Data Persistence
+
+AgriCare AI uses the browser's `localStorage` to persist conversations.
+
+The application stores:
 
 ```text
-             ┌─────────────────────┐
-             │      Farmer         │
-             └──────────┬──────────┘
-                        │
-                  Text / Image
-                        │
-                        ▼
-             ┌─────────────────────┐
-             │   React Frontend    │
-             │   + TypeScript      │
-             └──────────┬──────────┘
-                        │
-                  HTTP Request
-                        │
-                        ▼
-             ┌─────────────────────┐
-             │   Express Server    │
-             │     /api/chat       │
-             └──────────┬──────────┘
-                        │
-                        ▼
-             ┌─────────────────────┐
-             │    Gemini AI        │
-             │ Agricultural Prompt │
-             └──────────┬──────────┘
-                        │
-                    AI Response
-                        │
-                        ▼
-             ┌─────────────────────┐
-             │    Chat Interface   │
-             └─────────────────────┘
+agricare-ai-chats
 ```
 
-The API key remains on the backend rather than being exposed to the browser.
+for conversation data and:
 
----
+```text
+agricare-ai-current-chat
+```
 
-## 🌾 Agricultural Safety
+for the currently selected conversation.
 
-AgriCare AI is intended to provide **general agricultural guidance**, not replace qualified agricultural professionals.
+This allows users to refresh the page without losing their locally stored conversations.
 
-For crop problems, the assistant considers factors such as:
+## Browser APIs
 
-- Crop type
-- Crop age
-- Symptoms
-- Soil conditions
-- Rainfall
-- Irrigation
-- Fertilizer use
-- Pests
-- Recent weather
-- Farm location when relevant
+Several features rely on browser-native APIs.
 
-For livestock concerns, the assistant may recommend professional veterinary assistance when symptoms indicate a potentially serious condition.
+### Speech Synthesis
 
-Chemical recommendations should always be verified against product labels and appropriate local agricultural guidance.
+Used for reading AI responses aloud.
 
----
+```text
+window.speechSynthesis
+```
 
-## 🎯 Project Goals
+### Speech Recognition
 
-AgriCare AI was built around a simple idea:
+Used for voice dictation where supported by the browser.
 
-> **Make useful agricultural knowledge easier to access.**
+### Local Storage
 
-Many farming problems require timely decisions. An accessible AI assistant can help farmers identify possible causes, understand what information matters, and determine what they should investigate next.
+Used for persistent conversation history.
 
-The goal is not to replace agricultural experts, but to provide a useful first point of guidance.
+```text
+localStorage
+```
 
----
+Browser support for speech features may vary.
 
-## 🔮 Future Improvements
+## Security
 
-Planned improvements could include:
+API keys are kept on the backend and should never be exposed in the React frontend.
 
-- [ ] Farmer profiles
-- [ ] Persistent cloud-based chat history
-- [ ] Crop-specific dashboards
-- [ ] Weather integration
-- [ ] Localized agricultural recommendations
-- [ ] Crop disease knowledge base
-- [ ] Pest identification
-- [ ] Farm record management
-- [ ] Livestock tracking
-- [ ] Voice input
-- [ ] Swahili language support
-- [ ] Agricultural resource directory
-- [ ] Improved image diagnosis
-- [ ] Offline-friendly functionality
-- [ ] Production deployment
+Do not place secret credentials inside:
 
----
+```text
+src/
+```
 
-## 🧪 Current Status
+or any publicly served frontend files.
 
-**AgriCare AI is currently under active development.**
+Always use environment variables for private credentials.
 
-The core chatbot functionality is working, including:
+## Development
 
-- Text conversations
-- Agricultural-focused responses
-- Image uploads
-- Image analysis
-- Conversation context
-- Chat history
-- Responsive interface
-- Dark/light mode
-
-Additional features and production improvements are planned.
-
----
-
-## 🤝 Contributing
-
-Contributions, ideas, and feedback are welcome.
-
-If you would like to contribute:
+Run the frontend development server:
 
 ```bash
-git clone https://github.com/VIOLA895/AgriCare-AI.git
-cd AgriCare-AI
-npm install
+npm run dev
 ```
 
-Create a feature branch:
+Run the backend development server:
 
 ```bash
-git checkout -b feature/your-feature
+cd server
+npm run dev
 ```
 
-Make your changes, commit them, and open a pull request.
+Before committing changes, it is recommended to check the project with:
 
----
+```bash
+npm run build
+```
 
-## ⚠️ Disclaimer
+and resolve any TypeScript or build errors.
 
-AgriCare AI provides AI-generated agricultural information and should not be treated as a substitute for professional agricultural, veterinary, or chemical advice.
+## Future Improvements
 
-AI responses may contain mistakes or incomplete information.
+Potential future improvements include:
 
-For serious crop disease, livestock illness, pesticide use, poisoning, or other high-risk situations, consult a qualified agricultural professional or veterinarian.
+- Farmer-specific profiles
+- Crop disease detection
+- Weather-based agricultural recommendations
+- Crop monitoring
+- Livestock assistance
+- Agricultural news and updates
+- Saved agricultural recommendations
+- Conversation search
+- Exporting conversations
+- User authentication
+- Cloud-based conversation synchronization
+- Production deployment
+- Progressive Web App support
+- Improved multilingual support
+- Offline capabilities
 
----
+## Purpose
 
-## 👩🏽‍💻 Built By
+AgriCare AI was built to explore how artificial intelligence can make agricultural information easier to access through a simple conversational interface.
+
+The project combines modern frontend development, backend API integration, AI-assisted conversations, browser APIs, responsive design, and persistent client-side data management into one application.
+
+## Author
 
 **Viola Kambuni**
 
-A software development project exploring the intersection of:
+GitHub:
 
-**AI × Agriculture × Software Engineering**
+https://github.com/VIOLA895
 
----
+## License
 
-## 📄 License
-
-This project is currently available for learning and development purposes.
-
-A formal open-source license may be added in a future release.
-
-```
-
-```
+This project is intended for educational and portfolio purposes.

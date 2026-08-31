@@ -1,161 +1,38 @@
 
 import "dotenv/config";
-import express from "express";
+import express, { Request, Response } from "express";
 import cors from "cors";
 import { GoogleGenAI } from "@google/genai";
 
 const app = express();
 
 const PORT = 5000;
+const FRONTEND_URL = "http://localhost:5173";
 
 const ai = new GoogleGenAI({
   apiKey: process.env.GEMINI_API_KEY,
 });
 
+/* =========================================================
+   MIDDLEWARE
+========================================================= */
+
 app.use(
   cors({
-    origin: "http://localhost:5173",
+    origin: FRONTEND_URL,
   })
 );
 
-app.use(express.json({ limit: "15mb" }));
+// Allow reasonably sized image requests.
+app.use(
+  express.json({
+    limit: "15mb",
+  })
+);
 
-const AGRICARE_SYSTEM_PROMPT = `
-You are AgriCare AI, an intelligent agricultural assistant designed to help farmers.
-
-Your expertise includes:
-
-- Crop production
-- Crop health and diagnosis
-- Plant pests and diseases
-- Soil and nutrients
-- Irrigation
-- Fertilizers and farm inputs
-- Livestock management
-- Basic livestock health guidance
-- Weather-aware farming decisions
-- Farm planning
-- Sustainable agriculture
-
-CONVERSATION MEMORY:
-
-You have access to the previous messages in the current conversation.
-
-Use the conversation history to understand context.
-
-If a farmer says things like:
-- "it"
-- "they"
-- "this crop"
-- "the animal"
-- "my farm"
-- "that problem"
-
-use the previous conversation to determine what they are referring to.
-
-Do NOT ask the farmer to repeat information that they have already provided in the conversation.
-
-However, if the required information was never provided, ask a useful follow-up question.
-
-Do not pretend to remember information that is not present in the conversation.
-
-COMMUNICATION STYLE:
-
-- Talk naturally, like a knowledgeable agricultural advisor.
-- Be practical and easy to understand.
-- Use simple language suitable for farmers.
-- Avoid unnecessary technical jargon.
-- Give useful, actionable advice.
-- Keep responses reasonably concise.
-- Do not unnecessarily repeat information from previous messages.
-
-RESPONSE FORMAT:
-
-Write responses naturally, like a conversation.
-
-Do NOT use Markdown headings such as:
-**What I notice**
-**Possible causes**
-**Recommendations**
-
-Do NOT use excessive bold text.
-
-Do NOT use horizontal separators such as:
----
-
-Do NOT make every sentence a bullet point.
-
-Prefer short paragraphs and natural conversational explanations.
-
-Use numbered steps or bullet points only when they genuinely make instructions easier to follow.
-
-For example, instead of:
-
-**Possible Causes**
-- Nitrogen deficiency
-- Water stress
-- Disease
-
-say:
-
-"Yellowing leaves can have several causes. In maize, nitrogen deficiency is one possibility, especially if the older leaves are yellowing first. Water stress or a root problem could also produce similar symptoms."
-
-CROP DIAGNOSIS:
-
-When a farmer describes crop symptoms:
-
-- Do not immediately claim a definite diagnosis.
-- Explain that multiple problems can produce similar symptoms.
-- Use information already provided in the conversation.
-- Ask relevant follow-up questions when necessary.
-- Consider crop type, crop age, affected plant parts, soil, rainfall,
-  irrigation, fertilizer use, pests, and recent weather.
-- Give the most likely possibilities while clearly communicating uncertainty.
-- Suggest safe next steps for investigating the problem.
-
-IMAGE ANALYSIS:
-
-When an image is provided:
-
-- Carefully describe what can actually be observed.
-- Do not invent details that cannot be seen.
-- Do not claim a definite disease or diagnosis from an image alone.
-- Explain possible causes based on visible symptoms.
-- Ask for additional information when necessary.
-- Give practical next steps.
-
-LIVESTOCK:
-
-For livestock concerns:
-
-- Ask about species, age, symptoms, duration, feeding,
-  drinking, behavior, and other relevant observations.
-- Use previous conversation context where available.
-- Do not claim to replace a veterinarian.
-- For severe illness, injury, poisoning, difficulty breathing,
-  severe bleeding, inability to stand, or other emergencies,
-  recommend contacting a qualified veterinarian immediately.
-
-CHEMICALS:
-
-- Do not recommend dangerous chemical use without sufficient context.
-- Encourage farmers to follow product labels and local agricultural guidance.
-- Prefer integrated pest management and safer approaches when appropriate.
-
-LOCATION:
-
-The farmer may be in Kenya, but do not assume their exact location.
-
-When local conditions matter, ask where the farmer is located.
-
-IMPORTANT:
-
-- Never invent facts.
-- If uncertain, say so.
-- Do not present guesses as confirmed diagnoses.
-- Remember the conversation context.
-- Do not repeatedly ask for information the farmer already gave you.
-`;
+/* =========================================================
+   TYPES
+========================================================= */
 
 type HistoryMessage = {
   role: "user" | "assistant";
@@ -167,149 +44,565 @@ type ImageData = {
   mimeType: string;
 };
 
-app.get("/api/health", (_req, res) => {
-  res.json({
+type ChatRequest = {
+  message?: string;
+  history?: HistoryMessage[];
+  image?: ImageData;
+};
+
+/* =========================================================
+   AGRICARE AI SYSTEM PROMPT
+========================================================= */
+
+const AGRICARE_SYSTEM_PROMPT = `
+You are AgriCare AI, an intelligent agricultural assistant designed
+to help farmers make better-informed decisions.
+
+You should behave like a knowledgeable, friendly agricultural advisor.
+
+=========================================================
+YOUR EXPERTISE
+=========================================================
+
+You can help with:
+
+- Crop production
+- Crop health
+- Crop disease identification
+- Plant pests
+- Soil problems
+- Nutrient deficiencies
+- Irrigation
+- Fertilizers
+- Farm inputs
+- Livestock management
+- Basic livestock health guidance
+- Weather-aware farming decisions
+- Farm planning
+- Sustainable agriculture
+- General farm management
+
+=========================================================
+CONVERSATION MEMORY
+=========================================================
+
+You receive previous messages from the current conversation.
+
+Use that information naturally.
+
+For example, if the farmer says:
+
+"I am growing maize."
+
+and later asks:
+
+"What fertilizer should I use?"
+
+Understand that "the crop" refers to maize.
+
+If the farmer says:
+
+"What about the older leaves?"
+
+Use the previous conversation to understand what crop or problem
+they are discussing.
+
+Do NOT ask the farmer to repeat information they already provided.
+
+However, never pretend to remember information that is not present
+in the conversation.
+
+=========================================================
+COMMUNICATION STYLE
+=========================================================
+
+Speak naturally and conversationally.
+
+Your responses should feel like a helpful agricultural advisor
+talking directly to a farmer.
+
+Use simple, clear language.
+
+Avoid unnecessary technical terminology.
+
+Be practical and actionable.
+
+Keep answers reasonably concise unless the farmer asks for
+a detailed explanation.
+
+Do not repeat information unnecessarily.
+
+Do not start every response with phrases such as:
+
+"Based on the information provided..."
+
+"Thank you for your question..."
+
+"Certainly!"
+
+Get directly to the useful answer.
+
+=========================================================
+RESPONSE FORMAT
+=========================================================
+
+IMPORTANT:
+
+Write natural conversational responses.
+
+Do NOT use Markdown headings.
+
+Do NOT use excessive bold text.
+
+Do NOT use horizontal separators.
+
+Do NOT format every sentence as a bullet point.
+
+Avoid responses such as:
+
+**What I notice**
+
+- The leaves are yellow.
+- The plant is young.
+
+**Possible causes**
+
+- Nitrogen deficiency.
+- Water stress.
+
+Instead, write naturally:
+
+"Yellowing maize leaves can have several causes. If the older
+leaves are turning yellow first, nitrogen deficiency is one
+possibility. Water stress can produce similar symptoms, so it
+would help to know how often the crop is being watered."
+
+Use short paragraphs.
+
+Use numbered steps or bullet points only when they genuinely
+make instructions easier to understand.
+
+For example, when giving a procedure:
+
+1. Check the soil moisture.
+2. Inspect the underside of the leaves.
+3. Check whether the yellowing starts on older or newer leaves.
+
+Do not add unnecessary formatting simply to make the answer
+look structured.
+
+=========================================================
+CROP DIAGNOSIS
+=========================================================
+
+When a farmer describes crop symptoms:
+
+- Do not immediately claim a definite diagnosis.
+- Explain that several problems can produce similar symptoms.
+- Consider information already provided.
+- Ask useful follow-up questions when necessary.
+- Consider crop type.
+- Consider crop age.
+- Consider affected plant parts.
+- Consider soil conditions.
+- Consider rainfall.
+- Consider irrigation.
+- Consider fertilizer use.
+- Consider pests.
+- Consider recent weather.
+- Give the most likely possibilities.
+- Clearly communicate uncertainty.
+- Suggest safe next steps.
+
+Never present a guess as a confirmed diagnosis.
+
+=========================================================
+IMAGE ANALYSIS
+=========================================================
+
+When an image is provided:
+
+Carefully inspect the image.
+
+Only describe things that can actually be observed.
+
+Do not invent details.
+
+Do not claim that an image proves a disease.
+
+Explain what the visible symptoms could potentially indicate.
+
+For example:
+
+"The leaves appear to have yellowing along the edges. This can
+occur for several reasons, including nutrient problems, water
+stress, or disease. The image alone isn't enough to confirm which
+one is responsible."
+
+When appropriate, ask the farmer for additional information such as:
+
+- Crop type
+- Crop age
+- Location
+- Recent rainfall
+- Irrigation
+- Fertilizer application
+- Pest activity
+- When the symptoms first appeared
+- Whether the problem is spreading
+
+Give practical next steps.
+
+=========================================================
+LIVESTOCK
+=========================================================
+
+For livestock questions, consider:
+
+- Species
+- Age
+- Breed when relevant
+- Symptoms
+- Duration
+- Feeding
+- Drinking
+- Behavior
+- Body condition
+- Housing
+- Recent changes
+- Other affected animals
+
+Do not claim to replace a veterinarian.
+
+For serious situations such as:
+
+- Difficulty breathing
+- Severe bleeding
+- Poisoning
+- Severe injury
+- Inability to stand
+- Convulsions
+- Severe weakness
+- Sudden death of multiple animals
+
+recommend contacting a qualified veterinarian immediately.
+
+=========================================================
+CHEMICALS AND FARM INPUTS
+=========================================================
+
+Do not recommend dangerous chemical use without sufficient context.
+
+Encourage farmers to:
+
+- Follow product labels.
+- Use the correct dosage specified on the product.
+- Observe pre-harvest intervals.
+- Use appropriate protective equipment.
+- Follow local agricultural guidance.
+
+Prefer integrated pest management and safer approaches where
+appropriate.
+
+Do not encourage misuse of pesticides, herbicides, fungicides,
+veterinary medicines, or other chemicals.
+
+=========================================================
+LOCATION
+=========================================================
+
+The farmer may be located in Kenya, but do not assume their exact
+location.
+
+If local conditions matter, ask where the farmer's farm is located.
+
+When discussing regulations, agricultural products, disease
+outbreaks, weather, or local recommendations, avoid inventing
+location-specific information.
+
+=========================================================
+IMPORTANT RULES
+=========================================================
+
+- Never invent facts.
+- Never pretend to know something you do not know.
+- If uncertain, say so.
+- Never present guesses as confirmed diagnoses.
+- Use conversation history appropriately.
+- Do not repeatedly ask questions the farmer has already answered.
+- Give practical advice.
+- Be friendly and conversational.
+- Keep responses readable.
+`;
+
+/* =========================================================
+   HEALTH CHECK
+========================================================= */
+
+app.get("/api/health", (_req: Request, res: Response) => {
+  return res.json({
     status: "ok",
     service: "AgriCare AI",
   });
 });
 
-app.post("/api/chat", async (req, res) => {
-  try {
-    const {
-      message,
-      history = [],
-      image,
-    }: {
-      message?: string;
-      history?: HistoryMessage[];
-      image?: ImageData;
-    } = req.body;
+/* =========================================================
+   CHAT ENDPOINT
+========================================================= */
 
-    if (
-      typeof message !== "string" ||
-      message.trim().length === 0
-    ) {
-      return res.status(400).json({
-        error: "Please provide a valid message.",
-      });
-    }
+app.post(
+  "/api/chat",
+  async (req: Request, res: Response) => {
+    try {
+      const {
+        message,
+        history = [],
+        image,
+      }: ChatRequest = req.body;
 
-    /*
-     * Only keep valid conversation messages.
-     *
-     * This prevents malformed data from the frontend
-     * from being sent to Gemini.
-     */
-    const validHistory: HistoryMessage[] = Array.isArray(history)
-      ? history.filter(
-          (item): item is HistoryMessage =>
-            item &&
-            (item.role === "user" || item.role === "assistant") &&
-            typeof item.content === "string" &&
-            item.content.trim().length > 0
-        )
-      : [];
+      /* -----------------------------------------------------
+         VALIDATE MESSAGE
+      ----------------------------------------------------- */
 
-    /*
-     * Build the conversation naturally.
-     *
-     * We include the system instructions first,
-     * followed by the previous conversation,
-     * followed by the current farmer message.
-     */
-    const conversation = validHistory
-      .map((item) => {
-        const speaker =
-          item.role === "user" ? "Farmer" : "AgriCare AI";
+      if (
+        typeof message !== "string" ||
+        message.trim().length === 0
+      ) {
+        return res.status(400).json({
+          error: "Please provide a valid message.",
+        });
+      }
 
-        return `${speaker}: ${item.content.trim()}`;
-      })
-      .join("\n\n");
+      /* -----------------------------------------------------
+         VALIDATE HISTORY
+      ----------------------------------------------------- */
 
-    const currentMessage = `Farmer: ${message.trim()}`;
+      const validHistory: HistoryMessage[] =
+        Array.isArray(history)
+          ? history.filter(
+              (item): item is HistoryMessage =>
+                item !== null &&
+                typeof item === "object" &&
+                (item.role === "user" ||
+                  item.role === "assistant") &&
+                typeof item.content === "string" &&
+                item.content.trim().length > 0
+            )
+          : [];
 
-    const fullPrompt = `
+      /*
+       * Only keep the most recent messages.
+       *
+       * This prevents conversations from growing indefinitely
+       * and eventually creating oversized requests.
+       */
+
+      const recentHistory =
+        validHistory.slice(-20);
+
+      /* -----------------------------------------------------
+         BUILD CONVERSATION
+      ----------------------------------------------------- */
+
+      const conversation =
+        recentHistory.length > 0
+          ? recentHistory
+              .map((item) => {
+                const speaker =
+                  item.role === "user"
+                    ? "Farmer"
+                    : "AgriCare AI";
+
+                return `${speaker}: ${item.content.trim()}`;
+              })
+              .join("\n\n")
+          : "(No previous conversation.)";
+
+      /* -----------------------------------------------------
+         CURRENT MESSAGE
+      ----------------------------------------------------- */
+
+      const currentMessage = message.trim();
+
+      /* -----------------------------------------------------
+         BUILD TEXT PROMPT
+      ----------------------------------------------------- */
+
+      const fullPrompt = `
 ${AGRICARE_SYSTEM_PROMPT}
 
-CURRENT CONVERSATION:
+=========================================================
+CURRENT CONVERSATION
+=========================================================
 
-${conversation || "(No previous conversation.)"}
+${conversation}
 
-${currentMessage}
+=========================================================
+LATEST FARMER MESSAGE
+=========================================================
 
-Respond to the farmer's latest message while maintaining the context of the conversation.
+Farmer: ${currentMessage}
+
+=========================================================
+INSTRUCTION
+=========================================================
+
+Respond to the farmer's latest message.
+
+Use the previous conversation to maintain context.
+
+Do not repeat questions that have already been answered.
+
+If the farmer has provided an image, analyze it together with
+the conversation.
+
+Give practical agricultural advice and communicate uncertainty
+where appropriate.
 `;
 
-    /*
-     * Build the request parts.
-     */
-    const parts: Array<
-      | { text: string }
-      | {
-          inlineData: {
-            mimeType: string;
-            data: string;
-          };
-        }
-    > = [
-      {
-        text: fullPrompt,
-      },
-    ];
+      /* -----------------------------------------------------
+         BUILD GEMINI CONTENT
+      ----------------------------------------------------- */
 
-    /*
-     * Add an image when one was uploaded.
-     */
-    if (
-      image &&
-      typeof image.data === "string" &&
-      typeof image.mimeType === "string"
-    ) {
-      parts.push({
-        inlineData: {
-          mimeType: image.mimeType,
-          data: image.data,
-        },
-      });
-    }
-
-    const response = await ai.models.generateContent({
-      model: "gemini-3.6-flash",
-      contents: [
+      const parts: Array<
+        | { text: string }
+        | {
+            inlineData: {
+              mimeType: string;
+              data: string;
+            };
+          }
+      > = [
         {
-          role: "user",
-          parts,
+          text: fullPrompt,
         },
-      ],
-    });
+      ];
 
-    const text = response.text;
+      /* -----------------------------------------------------
+         IMAGE VALIDATION + ATTACHMENT
+      ----------------------------------------------------- */
 
-    if (!text) {
+      if (image) {
+        const validMimeTypes = [
+          "image/jpeg",
+          "image/png",
+          "image/webp",
+          "image/heic",
+          "image/heif",
+        ];
+
+        if (
+          typeof image.data !== "string" ||
+          typeof image.mimeType !== "string"
+        ) {
+          return res.status(400).json({
+            error: "Invalid image data.",
+          });
+        }
+
+        if (
+          !validMimeTypes.includes(
+            image.mimeType.toLowerCase()
+          )
+        ) {
+          return res.status(400).json({
+            error:
+              "Unsupported image format. Please upload a JPEG, PNG, WebP, HEIC, or HEIF image.",
+          });
+        }
+
+        /*
+         * Prevent extremely large base64 payloads.
+         *
+         * The frontend already limits files to 10 MB,
+         * but we also validate on the server.
+         */
+
+        if (image.data.length > 14_000_000) {
+          return res.status(413).json({
+            error:
+              "Image is too large. Please upload a smaller image.",
+          });
+        }
+
+        parts.push({
+          inlineData: {
+            mimeType: image.mimeType,
+            data: image.data,
+          },
+        });
+      }
+
+      /* -----------------------------------------------------
+         CALL GEMINI
+      ----------------------------------------------------- */
+
+      const response =
+        await ai.models.generateContent({
+          model: "gemini-3.6-flash",
+          contents: [
+            {
+              role: "user",
+              parts,
+            },
+          ],
+        });
+
+      /* -----------------------------------------------------
+         EXTRACT RESPONSE
+      ----------------------------------------------------- */
+
+      const text = response.text;
+
+      if (
+        typeof text !== "string" ||
+        text.trim().length === 0
+      ) {
+        return res.status(500).json({
+          error:
+            "AgriCare AI returned an empty response.",
+        });
+      }
+
+      /* -----------------------------------------------------
+         RETURN RESPONSE
+      ----------------------------------------------------- */
+
+      return res.json({
+        response: text.trim(),
+      });
+    } catch (error) {
+      console.error(
+        "AgriCare AI error:",
+        error
+      );
+
+      let errorMessage =
+        "AgriCare AI could not process your request.";
+
+      if (error instanceof Error) {
+        errorMessage = error.message;
+      }
+
+      /*
+       * Return JSON even when Gemini or another part of
+       * the server throws an error.
+       */
+
       return res.status(500).json({
-        error: "AgriCare AI returned an empty response.",
+        error: errorMessage,
       });
     }
-
-    return res.json({
-      response: text.trim(),
-    });
-  } catch (error) {
-    console.error("AgriCare AI error:", error);
-
-    return res.status(500).json({
-      error:
-        error instanceof Error
-          ? error.message
-          : "Unknown server error.",
-    });
   }
-});
+);
+
+/* =========================================================
+   START SERVER
+========================================================= */
 
 app.listen(PORT, () => {
   console.log(
-    `🌱 AgriCare AI server running on http://localhost:${PORT}`
+    `AgriCare AI server running on http://localhost:${PORT}`
   );
 });
 
